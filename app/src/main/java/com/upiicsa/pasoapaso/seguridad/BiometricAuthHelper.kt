@@ -46,7 +46,7 @@ object BiometricAuthHelper {
                 ) {
                     onUsarCodigo()
                 } else {
-                    onError(errString.toString())
+                    onError(traducirErrorBiometrico(errorCode, errString))
                 }
             }
 
@@ -92,7 +92,11 @@ object BiometricAuthHelper {
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 super.onAuthenticationError(errorCode, errString)
-                onError(errString.toString())
+                if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                    errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                ) {
+                    onError(traducirErrorBiometrico(errorCode, errString))
+                }
             }
         }
 
@@ -103,5 +107,25 @@ object BiometricAuthHelper {
             .build()
 
         BiometricPrompt(activity, executor, callback).authenticate(promptInfo)
+    }
+
+    private fun traducirErrorBiometrico(errorCode: Int, errString: CharSequence): String {
+        return when (errorCode) {
+            BiometricPrompt.ERROR_NO_BIOMETRICS ->
+                "Aún no tienes una huella registrada en este dispositivo. Configúrala en Ajustes del teléfono o ingresa con tu código."
+            BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL ->
+                "Este dispositivo no tiene huella ni bloqueo de pantalla configurado. Configura un PIN o huella en los ajustes de tu teléfono para restablecer tu código."
+            BiometricPrompt.ERROR_HW_NOT_PRESENT,
+            BiometricPrompt.ERROR_HW_UNAVAILABLE ->
+                "El sensor de huella no está disponible en este momento. Ingresa usando tu código."
+            BiometricPrompt.ERROR_LOCKOUT ->
+                "Demasiados intentos seguidos. Espera 30 segundos o ingresa con tu código."
+            BiometricPrompt.ERROR_LOCKOUT_PERMANENT ->
+                "El sensor biométrico se bloqueó por seguridad. Desbloquea tu teléfono primero o ingresa con tu código."
+            BiometricPrompt.ERROR_TIMEOUT ->
+                "Se agotó el tiempo de espera. Intenta colocar tu huella nuevamente."
+            else ->
+                "No fue posible verificar tu identidad en este momento (${errString})."
+        }
     }
 }

@@ -6,7 +6,6 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import androidx.biometric.BiometricPrompt
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher

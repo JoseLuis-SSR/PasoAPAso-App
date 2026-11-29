@@ -68,6 +68,18 @@ fun AyudaScreen(
         context.startActivity(intent)
     }
 
+    fun abrirMapaCentrosAyuda() {
+        val uri = Uri.parse("geo:0,0?q=centro+de+atencion+psicologica+o+salud+mental")
+        val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+            setPackage("com.google.android.apps.maps")
+        }
+        if (intent.resolveActivity(context.packageManager) != null) {
+            context.startActivity(intent)
+        } else {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+        }
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -226,7 +238,34 @@ fun AyudaScreen(
             }
         }
 
-        // Sección 2: Líneas de Atención 24/7
+        // Sección 2: Centros de atención cercanos en Google Maps
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Centros de atención cercanos",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Abre Google Maps para ubicar centros de apoyo psicológico o salud mental cerca de ti.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = { abrirMapaCentrosAyuda() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Buscar en Google Maps")
+                    }
+                }
+            }
+        }
+
+        // Sección 3: Líneas de Atención 24/7
         item {
             Text(
                 text = "Líneas de atención gratuitas",

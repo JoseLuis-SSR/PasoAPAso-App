@@ -77,15 +77,15 @@ fun BloqueoScreen(
                     if (passphrase != null) {
                         onDesbloqueado(passphrase)
                     } else {
-                        mensajeEstado = "No se pudo verificar con huella. Escribe tu código."
+                        mensajeEstado = "No se pudo verificar con tu huella. Intenta de nuevo o escribe tu código."
                     }
                 },
-                onUsarCodigo = { /* El usuario eligió escribir código */ },
+                onUsarCodigo = { /* El usuario eligió escribir su código */ },
                 onError = { err -> mensajeEstado = err }
             )
         } catch (e: KeyPermanentlyInvalidatedException) {
             // Escenario PS-10: se borraron huellas del dispositivo
-            mensajeEstado = "Cambiaron las huellas del teléfono. Escribe tu código para reactivar el acceso."
+            mensajeEstado = "Las huellas del teléfono cambiaron. Escribe tu código para reactivar el acceso."
         }
     }
 
@@ -176,7 +176,7 @@ fun BloqueoScreen(
                     } else {
                         intentosFallidos++
                         codigoIngresado = ""
-                        mensajeEstado = "Código incorrecto."
+                        mensajeEstado = "El código ingresado no es correcto."
                         // PS-03: tras tres intentos fallidos se ofrece la pista
                         if (intentosFallidos >= 3 && !pistaGuardada.isNullOrBlank()) {
                             mostrarPista = true
@@ -218,13 +218,16 @@ fun BloqueoScreen(
             TextButton(
                 onClick = {
                     if (activity != null) {
+                        mensajeEstado = null
                         BiometricAuthHelper.autenticarParaRestablecerCodigo(
                             activity = activity,
                             onAutorizado = {
+                                nuevoCodigo = ""
+                                errorNuevoCodigo = null
                                 mostrarDialogoNuevoCodigo = true
                             },
                             onError = { err ->
-                                mensajeEstado = "No se pudo verificar tu identidad: $err"
+                                mensajeEstado = err
                             }
                         )
                     }
@@ -269,29 +272,44 @@ fun BloqueoScreen(
                     onClick = {
                         if (nuevoCodigo.length !in 4..6) {
                             errorNuevoCodigo = "Debe tener entre 4 y 6 dígitos."
+                            return@Button
+                        }
+
+                        val passphraseSesion = databaseKeyProvider.obtenerPassphraseActiva()
+                        if (passphraseSesion != null) {
+                            databaseKeyProvider.cambiarCodigo(nuevoCodigo, passphraseSesion)
+                            mostrarDialogoNuevoCodigo = false
+                            onDesbloqueado(passphraseSesion)
+                            return@Button
+                        }
+
+                        val cipher = runCatching {
+                            databaseKeyProvider.obtenerCipherDescifradoHuella()
+                        }.getOrNull()
+
+                        if (cipher != null && activity != null) {
+                            BiometricAuthHelper.autenticarConHuella(
+                                activity = activity,
+                                modoAnonimo = modoAnonimo,
+                                cryptoObject = BiometricPrompt.CryptoObject(cipher),
+                                onExito = { res ->
+                                    val authCipher = res.cryptoObject?.cipher ?: cipher
+                                    val key = databaseKeyProvider.desbloquearConCipherHuella(authCipher)
+                                    if (key != null) {
+                                        databaseKeyProvider.cambiarCodigo(nuevoCodigo, key)
+                                        mostrarDialogoNuevoCodigo = false
+                                        onDesbloqueado(key)
+                                    } else {
+                                        errorNuevoCodigo = "No se pudo recuperar la llave de cifrado con tu huella."
+                                    }
+                                },
+                                onUsarCodigo = {
+                                    errorNuevoCodigo = "Se requiere confirmar tu huella para recuperar la llave cifrada."
+                                },
+                                onError = { err -> errorNuevoCodigo = err }
+                            )
                         } else {
-                            // Si se autorizó con huella/credencial, re-envuelve Copia B
-                            val cipher = runCatching { databaseKeyProvider.obtenerCipherDescifradoHuella() }.getOrNull()
-                            if (cipher != null && activity != null) {
-                                BiometricAuthHelper.autenticarConHuella(
-                                    activity = activity,
-                                    modoAnonimo = modoAnonimo,
-                                    cryptoObject = BiometricPrompt.CryptoObject(cipher),
-                                    onExito = { res ->
-                                        val authCipher = res.cryptoObject?.cipher ?: cipher
-                                        val key = databaseKeyProvider.desbloquearConCipherHuella(authCipher)
-                                        if (key != null) {
-                                            databaseKeyProvider.cambiarCodigo(nuevoCodigo, key)
-                                            mostrarDialogoNuevoCodigo = false
-                                            onDesbloqueado(key)
-                                        }
-                                    },
-                                    onUsarCodigo = {},
-                                    onError = { errorNuevoCodigo = it }
-                                )
-                            } else {
-                                errorNuevoCodigo = "Activa primero la huella para recuperar sin perder tus notas."
-                            }
+                            errorNuevoCodigo = "No hay una copia biométrica activa para recuperar el cifrado sin perder tus notas."
                         }
                     }
                 ) {
