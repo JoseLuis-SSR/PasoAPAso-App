@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.upiicsa.pasoapaso.core.AppContainer
+import androidx.compose.material.icons.automirrored.filled.Chat // o Icons.Default.Email / Face si no tienes material-icons-extended
+import com.upiicsa.pasoapaso.asistente.AsistenteScreen
 
 private enum class SeccionPrincipal(
     val titulo: String,

@@ -31,9 +31,13 @@ data class PatronDetectado(
 class PatronesAnalyzer(
     private val notaDao: NotaDao
 ) {
+    companion object {
+        const val UMBRAL_MINIMO_REGISTROS = 3
+    }
+
     /**
      * Evalúa los últimos 7 días en busca de repetición de malestar alto (>= 4).
-     * Devuelve el patrón dominante si hay al menos 2 registros altos en la misma franja.
+     * Devuelve el patrón dominante si hay al menos 3 registros altos en la misma franja.
      */
     suspend fun analizarUltimosSieteDias(
         tratamiento: Tratamiento,
@@ -42,7 +46,7 @@ class PatronesAnalyzer(
         val haceSieteDias = ahoraMillis - TimeUnit.DAYS.toMillis(7)
         val fechasAltas = notaDao.obtenerFechasMalestarAlto(desde = haceSieteDias, nivel = 4)
 
-        if (fechasAltas.size < 2) return null
+        if (fechasAltas.size < UMBRAL_MINIMO_REGISTROS) return null
 
         val conteoPorFranja = fechasAltas
             .map { timestamp ->
@@ -56,7 +60,7 @@ class PatronesAnalyzer(
             .eachCount()
 
         val dominante = conteoPorFranja.maxByOrNull { it.value } ?: return null
-        if (dominante.value < 2) return null
+        if (dominante.value < UMBRAL_MINIMO_REGISTROS) return null
 
         val mensaje = construirMensaje(dominante.key, tratamiento)
         return PatronDetectado(

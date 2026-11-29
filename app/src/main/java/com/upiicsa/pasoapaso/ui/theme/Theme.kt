@@ -1,6 +1,5 @@
 package com.upiicsa.pasoapaso.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -12,32 +11,47 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = AzulSerenoDark,
+    onPrimary = OnAzulSerenoDark,
+    primaryContainer = AzulContainerDark,
+    onPrimaryContainer = OnAzulContainerDark,
+    secondary = TerracotaDark,
+    onSecondary = OnTerracotaDark,
+    secondaryContainer = TerracotaContainerDark,
+    onSecondaryContainer = OnTerracotaContainerDark,
+    tertiary = AzulPizarraDark,
+    background = ArenaFondoDark,
+    onBackground = TextoArenaClaro,
+    surface = ArenaSuperficieDark,
+    onSurface = TextoArenaClaro,
+    surfaceVariant = ArenaVarianteDark,
+    onSurfaceVariant = TextoArenaSecundarioDark,
+    outline = BordeArenaDark
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    primary = AzulSerenoLight,
+    onPrimary = OnAzulSerenoLight,
+    primaryContainer = AzulContainerLight,
+    onPrimaryContainer = OnAzulContainerLight,
+    secondary = TerracotaLight,
+    onSecondary = OnTerracotaLight,
+    secondaryContainer = TerracotaContainerLight,
+    onSecondaryContainer = OnTerracotaContainerLight,
+    tertiary = AzulPizarraLight,
+    background = ArenaFondoLight,
+    onBackground = TextoArenaOscuro,
+    surface = ArenaSuperficieLight,
+    onSurface = TextoArenaOscuro,
+    surfaceVariant = ArenaVarianteLight,
+    onSurfaceVariant = TextoArenaSecundarioLight,
+    outline = BordeArenaLight
 )
 
 @Composable
 fun PasoAPasoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
