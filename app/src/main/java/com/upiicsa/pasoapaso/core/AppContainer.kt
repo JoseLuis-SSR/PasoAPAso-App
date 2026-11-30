@@ -1,6 +1,7 @@
 package com.upiicsa.pasoapaso.core
 
 import android.content.Context
+import com.upiicsa.pasoapaso.asistente.ContencionChatEngine
 import com.upiicsa.pasoapaso.asistente.MotorChatAsistente
 import com.upiicsa.pasoapaso.asistente.MotorChatLocal
 import com.upiicsa.pasoapaso.ayuda.AyudaRepository
@@ -27,6 +28,5 @@ class AppContainer(
     val ayudaRepository: AyudaRepository = AyudaRepository(database.lineaAyudaDao())
     val patronesAnalyzer: PatronesAnalyzer = PatronesAnalyzer(database.notaDao())
 
-    // TODO: Reemplazar por ContencionChatEngine de Carlos cuando haga push
-    val motorChatAsistente: MotorChatAsistente = MotorChatLocal()
+    val motorChatAsistente: MotorChatAsistente = ContencionChatEngine(MotorChatLocal())
 }

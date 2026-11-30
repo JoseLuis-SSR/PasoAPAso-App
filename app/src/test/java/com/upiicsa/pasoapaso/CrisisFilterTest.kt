@@ -33,4 +33,20 @@ class CrisisFilterTest {
         assertFalse(CrisisFilter.contieneRiesgo("Tengo mucha ansiedad por los examenes de la escuela"))
         assertFalse(CrisisFilter.contieneRiesgo("Hoy me senti con algo de tension pero voy a respirar"))
     }
+
+    /**
+     * Las tres primeras frases las detectaba MotorChatLocal con su propia lista de palabras.
+     * Al centralizar la detección en CrisisFilter habrían quedado fuera, así que se
+     * agregaron a los patrones y esta prueba vigila que no se vuelvan a perder.
+     * Las dos últimas son los falsos positivos que esos patrones podrían provocar.
+     */
+    @Test
+    fun cobertura_frasesHeredadasDelMotorTematico_sinFalsosPositivos() {
+        assertTrue(CrisisFilter.contieneRiesgo("ya no aguanto mas esto"))
+        assertTrue(CrisisFilter.contieneRiesgo("solo quiero acabar con todo"))
+        assertTrue(CrisisFilter.contieneRiesgo("a veces quiero desaparecer"))
+
+        assertFalse(CrisisFilter.contieneRiesgo("quiero que desaparezca la tarea"))
+        assertFalse(CrisisFilter.contieneRiesgo("mi novia esta enojada conmigo"))
+    }
 }

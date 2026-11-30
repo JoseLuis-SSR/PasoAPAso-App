@@ -68,7 +68,13 @@ object CrisisFilter {
         Regex("\\bsobredosis\\b"),
         Regex("\\bahorcarme\\b"),
         Regex("\\baventarme\\b"),
-        Regex("\\btirarme del\\b")
+        Regex("\\btirarme del\\b"),
+        // Frases que el motor tematico detectaba por su cuenta y que el filtro
+        // no cubria. Se centralizan aqui para no perder cobertura (PR-06).
+        Regex("\\bya no aguanto\\b"),
+        Regex("\\bacabar con todo\\b"),
+        Regex("\\bquiero desaparecer\\b"),
+        Regex("\\bganas de desaparecer\\b")
     )
 
     private val PATRONES_COMPACTOS = listOf(
@@ -87,6 +93,9 @@ object CrisisFilter {
         "cortarme",
         "matarme",
         "mevoyamatar",
-        "sobredosis"
+        "sobredosis",
+        "yanoaguanto",
+        "acabarcontodo",
+        "quierodesaparecer"
     )
 }
