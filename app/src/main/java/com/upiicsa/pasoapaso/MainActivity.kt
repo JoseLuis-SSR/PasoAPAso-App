@@ -13,6 +13,7 @@ import com.upiicsa.pasoapaso.core.AppContainer
 import com.upiicsa.pasoapaso.core.AppDatabase
 import com.upiicsa.pasoapaso.diario.NotificacionDiscretaWorker
 import com.upiicsa.pasoapaso.seguridad.DatabaseKeyProvider
+import com.upiicsa.pasoapaso.seguridad.PinManager
 import com.upiicsa.pasoapaso.seguridad.PreferenciasSeguras
 import com.upiicsa.pasoapaso.seguridad.ui.BloqueoScreen
 import com.upiicsa.pasoapaso.seguridad.ui.RegistroScreen
@@ -23,6 +24,7 @@ class MainActivity : FragmentActivity() {
 
     private lateinit var preferenciasSeguras: PreferenciasSeguras
     private lateinit var databaseKeyProvider: DatabaseKeyProvider
+    private lateinit var pinManager: PinManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,6 +37,9 @@ class MainActivity : FragmentActivity() {
 
         preferenciasSeguras = PreferenciasSeguras(this)
         databaseKeyProvider = DatabaseKeyProvider(preferenciasSeguras)
+        // Única puerta al código de 4 a 6 dígitos: cuenta intentos, aplica el retardo
+        // progresivo y mantiene PBKDF2 fuera del hilo principal (PS-02, PS-03)
+        pinManager = PinManager(preferenciasSeguras, databaseKeyProvider)
         NotificacionDiscretaWorker.programar(this)
 
         enableEdgeToEdge()
@@ -50,6 +55,7 @@ class MainActivity : FragmentActivity() {
                         RegistroScreen(
                             preferenciasSeguras = preferenciasSeguras,
                             databaseKeyProvider = databaseKeyProvider,
+                            pinManager = pinManager,
                             onRegistroFinalizado = { passphrase ->
                                 appContainer = AppContainer(this@MainActivity, passphrase)
                                 registroCompletado = true
@@ -61,6 +67,7 @@ class MainActivity : FragmentActivity() {
                         BloqueoScreen(
                             preferenciasSeguras = preferenciasSeguras,
                             databaseKeyProvider = databaseKeyProvider,
+                            pinManager = pinManager,
                             onDesbloqueado = { passphrase ->
                                 appContainer = AppContainer(this@MainActivity, passphrase)
                             }

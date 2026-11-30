@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,17 +43,28 @@ import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import com.upiicsa.pasoapaso.seguridad.BiometricAuthHelper
 import com.upiicsa.pasoapaso.seguridad.DatabaseKeyProvider
+import com.upiicsa.pasoapaso.seguridad.PinManager
 import com.upiicsa.pasoapaso.seguridad.PreferenciasSeguras
 import com.upiicsa.pasoapaso.seguridad.Tratamiento
+import kotlinx.coroutines.launch
 
+/**
+ * Registro sin cuenta en tres pasos (HU-01, CU-00).
+ *
+ * El código se crea a través de PinManager: la derivación PBKDF2 (100 000 iteraciones)
+ * corre en Dispatchers.Default y el botón queda deshabilitado mientras tanto, en lugar
+ * de bloquear el hilo principal medio segundo con la pantalla congelada.
+ */
 @Composable
 fun RegistroScreen(
     preferenciasSeguras: PreferenciasSeguras,
     databaseKeyProvider: DatabaseKeyProvider,
+    pinManager: PinManager,
     onRegistroFinalizado: (ByteArray) -> Unit
 ) {
     val context = LocalContext.current
     val activity = context as? FragmentActivity
+    val scope = rememberCoroutineScope()
     val sensorDisponible = remember { BiometricAuthHelper.puedeUsarHuella(context) }
 
     var pasoActual by remember { mutableIntStateOf(1) }
@@ -62,6 +74,7 @@ fun RegistroScreen(
     var pista by remember { mutableStateOf("") }
     var tratamientoSeleccionado by remember { mutableStateOf(Tratamiento.NEUTRO) }
     var errorCodigo by remember { mutableStateOf<String?>(null) }
+    var creandoCodigo by remember { mutableStateOf(false) }
 
     // Estado Paso 2
     var huellaActivada by remember { mutableStateOf(false) }
@@ -105,12 +118,13 @@ fun RegistroScreen(
                     OutlinedTextField(
                         value = codigo,
                         onValueChange = { nuevo ->
-                            if (nuevo.length <= 6 && nuevo.all { it.isDigit() }) {
+                            if (nuevo.length <= PinManager.LONGITUD_MAXIMA && nuevo.all { it.isDigit() }) {
                                 codigo = nuevo
                                 errorCodigo = null
                             }
                         },
                         label = { Text("Código de 4 a 6 dígitos") },
+                        enabled = !creandoCodigo,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         singleLine = true,
@@ -130,6 +144,7 @@ fun RegistroScreen(
                         value = pista,
                         onValueChange = { pista = it },
                         label = { Text("Pista (Opcional, solo tú la verás)") },
+                        enabled = !creandoCodigo,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -184,21 +199,39 @@ fun RegistroScreen(
 
                     Button(
                         onClick = {
-                            if (codigo.length !in 4..6) {
-                                errorCodigo = "El código debe tener entre 4 y 6 dígitos."
-                            } else {
-                                preferenciasSeguras.pistaCodigo = pista
-                                preferenciasSeguras.tratamiento = tratamientoSeleccionado
-                                passphraseGenerada = databaseKeyProvider.inicializarConCodigo(codigo)
-                                pasoActual = 2
+                            errorCodigo = null
+                            creandoCodigo = true
+                            scope.launch {
+                                // PBKDF2 corre fuera del hilo principal dentro de PinManager
+                                when (val resultado = pinManager.registrarCodigoInicial(codigo)) {
+                                    is PinManager.Resultado.Correcto -> {
+                                        preferenciasSeguras.pistaCodigo = pista
+                                        preferenciasSeguras.tratamiento = tratamientoSeleccionado
+                                        passphraseGenerada = resultado.passphrase
+                                        creandoCodigo = false
+                                        pasoActual = 2
+                                    }
+
+                                    else -> {
+                                        creandoCodigo = false
+                                        errorCodigo = "El código debe tener entre " +
+                                                "${PinManager.LONGITUD_MINIMA} y " +
+                                                "${PinManager.LONGITUD_MAXIMA} dígitos."
+                                    }
+                                }
                             }
                         },
+                        enabled = !creandoCodigo,
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(54.dp)
                     ) {
-                        Text("Continuar", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            text = if (creandoCodigo) "Creando tu código…" else "Continuar",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
 
@@ -253,6 +286,10 @@ fun RegistroScreen(
                                                         authCipher,
                                                         passphraseGenerada!!
                                                     )
+                                                    // Sin esta línea la pantalla de bloqueo nunca
+                                                    // ofrecía la huella: solo quedaba guardada la
+                                                    // copia envuelta, no la preferencia
+                                                    preferenciasSeguras.huellaActiva = true
                                                     huellaActivada = true
                                                     mensajeHuella = null
                                                 },
@@ -266,6 +303,7 @@ fun RegistroScreen(
                                             )
                                         } else {
                                             databaseKeyProvider.invalidarCopiaHuella()
+                                            preferenciasSeguras.huellaActiva = false
                                             huellaActivada = false
                                         }
                                     }
@@ -359,7 +397,10 @@ fun RegistroScreen(
 
                     TextButton(
                         onClick = {
-                            if (huellaActivada) databaseKeyProvider.invalidarCopiaHuella()
+                            if (huellaActivada) {
+                                databaseKeyProvider.invalidarCopiaHuella()
+                                preferenciasSeguras.huellaActiva = false
+                            }
                             huellaActivada = false
                             modoAnonimoActivado = false
                             pasoActual = 3
@@ -407,11 +448,16 @@ fun RegistroScreen(
 
                     Button(
                         onClick = {
-                            val key = passphraseGenerada ?: databaseKeyProvider.desbloquearConCodigo(codigo)
+                            // La llave ya se generó en el paso 1; aquí nunca volvemos a derivar
+                            // con PBKDF2, que era la segunda congelada del registro
+                            val key = passphraseGenerada
                             if (key != null) {
                                 preferenciasSeguras.registroCompletado = true
                                 onRegistroFinalizado(key)
                                 preferenciasSeguras.setModoAnonimo(modoAnonimoActivado)
+                            } else {
+                                pasoActual = 1
+                                errorCodigo = "Algo salió mal al crear tu código. Vuelve a escribirlo."
                             }
                         },
                         shape = RoundedCornerShape(16.dp),
