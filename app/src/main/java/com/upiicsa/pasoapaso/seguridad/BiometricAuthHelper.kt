@@ -25,8 +25,8 @@ object BiometricAuthHelper {
      * Para «Olvidé mi código» (PS-04) hace falta algo con qué probar que el teléfono es suyo:
      * una huella registrada, o el PIN, patrón o contraseña del propio teléfono.
      *
-     * Si no hay ninguno de los dos no existe forma honesta de restablecer el código, y la
-     * pantalla debe decirlo en lugar de abrir un diálogo que fallará con un error del sistema.
+     * Si no hay ninguno de los dos, conviene decirlo antes de abrir el diálogo, porque el
+     * sistema lo cerraría con ERROR_NO_DEVICE_CREDENTIAL y el usuario no sabría qué hacer.
      */
     fun puedeRestablecerCodigo(context: Context): Boolean {
         val keyguardManager = ContextCompat.getSystemService(context, KeyguardManager::class.java)
@@ -56,19 +56,12 @@ object BiometricAuthHelper {
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 super.onAuthenticationError(errorCode, errString)
-                // Todo lo que signifique "por aquí no se va a poder entrar ahora" termina en el
-                // campo del código, que siempre funciona, y no en un mensaje de error sin salida.
-                when (errorCode) {
-                    BiometricPrompt.ERROR_NEGATIVE_BUTTON,
-                    BiometricPrompt.ERROR_USER_CANCELED,
-                    BiometricPrompt.ERROR_CANCELED,
-                    BiometricPrompt.ERROR_NO_BIOMETRICS,
-                    BiometricPrompt.ERROR_HW_NOT_PRESENT,
-                    BiometricPrompt.ERROR_HW_UNAVAILABLE,
-                    BiometricPrompt.ERROR_LOCKOUT,
-                    BiometricPrompt.ERROR_LOCKOUT_PERMANENT -> onUsarCodigo()
-
-                    else -> onError(errString.toString())
+                if (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
+                    errorCode == BiometricPrompt.ERROR_USER_CANCELED
+                ) {
+                    onUsarCodigo()
+                } else {
+                    onError(traducirErrorBiometrico(errorCode, errString))
                 }
             }
 
@@ -94,23 +87,11 @@ object BiometricAuthHelper {
     }
 
     /**
-     * Exige huella o credencial del teléfono antes de restablecer un código olvidado (PS-04).
-     *
-     * La combinación BIOMETRIC_STRONG or DEVICE_CREDENTIAL en setAllowedAuthenticators
-     * NO está soportada en Android 9 y 10 (API 28 y 29): ahí androidx.biometric lanza
-     * IllegalArgumentException y la app se cae. De 28 a 29 el camino compatible es
-     * setDeviceCredentialAllowed(true), que está deprecado pero es justo la ruta que la
-     * biblioteca conserva para esas versiones; de 30 en adelante se usa la forma nueva.
-     *
-     * Ninguna de las dos admite setNegativeButtonText: el botón de cancelar lo pone el sistema.
-     *
-     * Conviene preguntar antes por puedeRestablecerCodigo(): si devuelve false, este diálogo
-     * terminará en ERROR_NO_DEVICE_CREDENTIAL y el usuario solo vería un mensaje del sistema.
+     * Exige huella o PIN/patrón del teléfono antes de restablecer un código olvidado (PS-04).
      */
     fun autenticarParaRestablecerCodigo(
         activity: FragmentActivity,
         onAutorizado: () -> Unit,
-        onCancelado: () -> Unit = {},
         onError: (String) -> Unit
     ) {
         val executor = ContextCompat.getMainExecutor(activity)
@@ -123,17 +104,10 @@ object BiometricAuthHelper {
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 super.onAuthenticationError(errorCode, errString)
-                when (errorCode) {
-                    BiometricPrompt.ERROR_USER_CANCELED,
-                    BiometricPrompt.ERROR_CANCELED,
-                    BiometricPrompt.ERROR_NEGATIVE_BUTTON -> onCancelado()
-
-                    BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL -> onError(
-                        "Este teléfono no tiene bloqueo de pantalla ni huella registrada, " +
-                                "así que no podemos comprobar que eres tú."
-                    )
-
-                    else -> onError(errString.toString())
+                if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                    errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                ) {
+                    onError(traducirErrorBiometrico(errorCode, errString))
                 }
             }
         }
@@ -142,6 +116,11 @@ object BiometricAuthHelper {
             .setTitle("Verificar identidad")
             .setSubtitle("Usa la huella o el bloqueo de tu teléfono para crear un código nuevo")
 
+        // La combinación BIOMETRIC_STRONG or DEVICE_CREDENTIAL NO está soportada en Android 9
+        // y 10 (API 28 y 29): ahí androidx.biometric lanza IllegalArgumentException al construir
+        // el PromptInfo y la aplicación se cierra en cuanto el usuario toca «Olvidé mi código».
+        // Para esas dos versiones el camino compatible es setDeviceCredentialAllowed, que está
+        // deprecado pero es justo la ruta que la biblioteca conserva para ellas.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             builder.setAllowedAuthenticators(
                 BiometricManager.Authenticators.BIOMETRIC_STRONG or
@@ -153,5 +132,25 @@ object BiometricAuthHelper {
         }
 
         BiometricPrompt(activity, executor, callback).authenticate(builder.build())
+    }
+
+    private fun traducirErrorBiometrico(errorCode: Int, errString: CharSequence): String {
+        return when (errorCode) {
+            BiometricPrompt.ERROR_NO_BIOMETRICS ->
+                "Aún no tienes una huella registrada en este dispositivo. Configúrala en Ajustes del teléfono o ingresa con tu código."
+            BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL ->
+                "Este dispositivo no tiene huella ni bloqueo de pantalla configurado. Configura un PIN o huella en los ajustes de tu teléfono para restablecer tu código."
+            BiometricPrompt.ERROR_HW_NOT_PRESENT,
+            BiometricPrompt.ERROR_HW_UNAVAILABLE ->
+                "El sensor de huella no está disponible en este momento. Ingresa usando tu código."
+            BiometricPrompt.ERROR_LOCKOUT ->
+                "Demasiados intentos seguidos. Espera 30 segundos o ingresa con tu código."
+            BiometricPrompt.ERROR_LOCKOUT_PERMANENT ->
+                "El sensor biométrico se bloqueó por seguridad. Desbloquea tu teléfono primero o ingresa con tu código."
+            BiometricPrompt.ERROR_TIMEOUT ->
+                "Se agotó el tiempo de espera. Intenta colocar tu huella nuevamente."
+            else ->
+                "No fue posible verificar tu identidad en este momento (${errString})."
+        }
     }
 }

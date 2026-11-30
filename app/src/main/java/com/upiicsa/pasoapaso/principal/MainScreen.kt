@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
@@ -21,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.upiicsa.pasoapaso.asistente.AsistenteScreen
 import com.upiicsa.pasoapaso.core.AppContainer
 
 private enum class SeccionPrincipal(
@@ -29,6 +31,7 @@ private enum class SeccionPrincipal(
 ) {
     INICIO("Inicio", Icons.Default.Home),
     DIARIO("Diario", Icons.Default.Edit),
+    ASISTENTE("Asistente", Icons.Default.Face),
     AYUDA("Ayuda", Icons.Default.Favorite),
     AJUSTES("Ajustes", Icons.Default.Settings)
 }
@@ -65,11 +68,15 @@ fun MainScreen(
                 SeccionPrincipal.INICIO -> InicioScreen(
                     appContainer = appContainer,
                     onIrADiario = { seccionSeleccionada = 1 },
-                    onIrAAyuda = { seccionSeleccionada = 2 }
+                    onIrAAyuda = { seccionSeleccionada = 3 }
                 )
                 SeccionPrincipal.DIARIO -> DiarioScreen(
                     appContainer = appContainer,
-                    onIrAAyuda = { seccionSeleccionada = 2 }
+                    onIrAAyuda = { seccionSeleccionada = 3 }
+                )
+                SeccionPrincipal.ASISTENTE -> AsistenteScreen(
+                    appContainer = appContainer,
+                    onIrAAyuda = { seccionSeleccionada = 3 }
                 )
                 SeccionPrincipal.AYUDA -> AyudaScreen(
                     appContainer = appContainer
