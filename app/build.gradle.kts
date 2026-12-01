@@ -2,9 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.secrets.gradle.plugin)
-    // NOTA: Descomenta la línea de abajo cuando pegues tu archivo app/google-services.json:
-    // alias(libs.plugins.google.services)
+    // El plugin de secrets y el de google-services salieron junto con Maps y Firebase:
+    // el primero solo inyectaba una API key de Maps que el manifiesto nunca usó.
 }
 
 android {
@@ -45,11 +44,6 @@ ksp {
     arg("room.incremental", "true")
 }
 
-secrets {
-    propertiesFileName = "local.properties"
-    defaultPropertiesFileName = "local.defaults.properties"
-}
-
 dependencies {
     implementation(libs.material)
     implementation(libs.androidx.core.ktx)
@@ -74,16 +68,13 @@ dependencies {
     implementation(libs.androidx.security.crypto)
     implementation(libs.androidx.biometric)
 
-    // Firebase
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.firestore)
-    implementation(libs.firebase.auth)
-
-    // Google Maps & Places
-    implementation(libs.maps.compose)
-    implementation(libs.play.services.maps)
-    implementation(libs.play.services.location)
-    implementation(libs.places)
+    // Sin dependencias de red a proposito. La app no manda nada fuera del telefono,
+    // y Firebase, Maps SDK, Places y play-services-location estaban declarados sin usarse:
+    // ninguno aparecia en una sola linea de codigo. Ademas Play Services inyecta por su
+    // cuenta los permisos INTERNET y de ubicacion al manifiesto final, asi que quitarlos
+    // del manifiesto sin quitar estas dependencias no habria servido de nada.
+    // Los centros de atencion se abren con un intent geo: que resuelve la app de Maps,
+    // y eso no necesita SDK ni permisos.
 
     // Pruebas
     testImplementation(libs.junit)
