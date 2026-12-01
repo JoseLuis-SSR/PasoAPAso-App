@@ -9,8 +9,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.upiicsa.pasoapaso.core.AppContainer
 import com.upiicsa.pasoapaso.core.AppDatabase
+import com.upiicsa.pasoapaso.core.SesionViewModel
 import com.upiicsa.pasoapaso.diario.NotificacionDiscretaWorker
 import com.upiicsa.pasoapaso.seguridad.DatabaseKeyProvider
 import com.upiicsa.pasoapaso.seguridad.PinManager
@@ -45,7 +47,12 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         setContent {
             PasoAPasoTheme {
-                var appContainer by remember { mutableStateOf<AppContainer?>(null) }
+                // La sesión vive en un ViewModel, no en un remember: así sobrevive a
+                // girar el teléfono, que antes devolvía al usuario a la pantalla de código
+                val sesion: SesionViewModel = viewModel()
+
+                // Este sí puede ir en remember: se relee de las preferencias cifradas,
+                // que persisten, así que la rotación lo recupera con el valor correcto
                 var registroCompletado by remember {
                     mutableStateOf(preferenciasSeguras.registroCompletado)
                 }
@@ -57,30 +64,30 @@ class MainActivity : FragmentActivity() {
                             databaseKeyProvider = databaseKeyProvider,
                             pinManager = pinManager,
                             onRegistroFinalizado = { passphrase ->
-                                appContainer = AppContainer(this@MainActivity, passphrase)
+                                sesion.abrir(AppContainer(this@MainActivity, passphrase))
                                 registroCompletado = true
                             }
                         )
                     }
 
-                    appContainer == null -> {
+                    sesion.appContainer == null -> {
                         BloqueoScreen(
                             preferenciasSeguras = preferenciasSeguras,
                             databaseKeyProvider = databaseKeyProvider,
                             pinManager = pinManager,
                             onDesbloqueado = { passphrase ->
-                                appContainer = AppContainer(this@MainActivity, passphrase)
+                                sesion.abrir(AppContainer(this@MainActivity, passphrase))
                             }
                         )
                     }
 
                     else -> {
                         MainScreen(
-                            appContainer = appContainer!!,
+                            appContainer = sesion.appContainer!!,
                             onCerrarSesion = {
                                 databaseKeyProvider.cerrarSesion()
                                 AppDatabase.cerrarInstancia()
-                                appContainer = null
+                                sesion.cerrar()
                             }
                         )
                     }
