@@ -220,9 +220,11 @@ object PersonalidadAsistente {
                 ),
 
         Tema.CASUAL to (
-                c("que haces", "como estas", "me gusta", "estoy viendo", "estoy jugando",
-                    "vi una pelicula", "escuche una cancion", "sabes de", "me recomiendas una",
-                    "que opinas de", peso = 2) +
+                c("estoy aburrido", "estoy aburrida", "me aburro", "que aburricion",
+                    "no tengo nada que hacer", "me estoy aburriendo", peso = 3) +
+                        c("que haces", "como estas", "me gusta", "estoy viendo", "estoy jugando",
+                            "vi una pelicula", "escuche una cancion", "sabes de", "me recomiendas una",
+                            "que opinas de", peso = 2) +
                         c("pelicula", "serie", "musica", "cancion", "videojuego", "futbol",
                             "comida", "gato", "perro", peso = 1)
                 )

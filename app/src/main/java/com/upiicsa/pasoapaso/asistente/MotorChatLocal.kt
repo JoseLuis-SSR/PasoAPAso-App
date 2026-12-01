@@ -93,11 +93,15 @@ class MotorChatLocal : MotorChatAsistente {
 
         if (mejorTema != null) return mejorTema
 
-        // Nada coincidió. Si la persona viene de un tema y acaba de contestar algo corto
-        // ("sí", "no sé", "más o menos"), se mantiene el hilo en vez de caer en genérico:
-        // esas respuestas cortas son la continuación de la pregunta anterior.
-        val palabras = texto.trim().split(" ").filter { it.isNotBlank() }
-        return if (ultimoTema != Tema.GENERAL && palabras.size <= PALABRAS_RESPUESTA_CORTA) {
+        // Nada coincidió. Si la persona viene de un tema y acaba de contestar la pregunta
+        // anterior ("sí", "no sé", "más o menos"), se mantiene el hilo.
+        //
+        // La lista es cerrada a propósito. La primera versión continuaba el tema con
+        // cualquier mensaje de cuatro palabras o menos, y probando la app en un teléfono
+        // salió el error: después de hablar de la pareja, un "Estoy aburrido" recibía la
+        // siguiente respuesta sobre la pareja. Un mensaje corto no es lo mismo que una
+        // respuesta a lo anterior.
+        return if (ultimoTema != Tema.GENERAL && texto.trim() in CONTINUACIONES) {
             ultimoTema
         } else {
             Tema.GENERAL
@@ -105,8 +109,16 @@ class MotorChatLocal : MotorChatAsistente {
     }
 
     companion object {
-        /** Hasta cuántas palabras se considera que un mensaje contesta a lo anterior. */
-        private const val PALABRAS_RESPUESTA_CORTA = 4
+        /**
+         * Lo que cuenta como contestar a la pregunta anterior y no como cambiar de tema.
+         * Va normalizado: sin acentos, en minúsculas y sin puntuación.
+         */
+        private val CONTINUACIONES = setOf(
+            "si", "no", "no se", "tal vez", "quiza", "mas o menos", "supongo",
+            "puede ser", "creo que si", "creo que no", "pues si", "pues no",
+            "ya", "aja", "exacto", "eso", "igual", "un poco", "mucho", "bastante",
+            "nada", "todo", "no mucho", "algo asi", "si mas o menos", "ni idea"
+        )
 
         /**
          * Temas que ganan en cuanto aparecen, sin importar el puntaje de los demás.

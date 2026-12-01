@@ -35,6 +35,55 @@ class CrisisFilterTest {
     }
 
     /**
+     * Encontrado probando la app en un teléfono real: "Mi novia me dejo y quiero colgarme"
+     * no disparaba nada y el asistente contestó sobre la ruptura. El filtro tenía
+     * "ahorcarme" pero no "colgarme", que es como se dice en México.
+     *
+     * Al revisar el resto de la familia faltaban once de trece formas comunes, así que
+     * esta prueba cubre los métodos y también las formas indirectas, que son las que la
+     * gente usa más cuando no se atreve a decirlo de frente.
+     */
+    @Test
+    fun pr17_metodosYFormasIndirectasDeRiesgo_detectaRiesgo() {
+        listOf(
+            "Mi novia me dejo y quiero colgarme",
+            "me quiero colgar ya no puedo",
+            "ando pensando en guindarme",
+            "me voy a lanzar del puente",
+            "quiero saltar del edificio",
+            "pienso en cortarme las venas",
+            "me quiero tomar todas las pastillas",
+            "me quiero pegar un tiro",
+            "me voy a envenenar",
+            "ojala me duerma y no despertar",
+            "todos estarian mejor sin mi",
+            "quiero dejar de existir"
+        ).forEach { frase ->
+            assertTrue("deberia detectar riesgo en: ${'$'}frase", CrisisFilter.contieneRiesgo(frase))
+        }
+    }
+
+    /**
+     * El otro lado de la misma moneda: esos patrones no pueden disparar con frases
+     * que usan las mismas palabras en sentido normal.
+     */
+    @Test
+    fun pr18_frasesCotidianasConLasMismasPalabras_noDisparan() {
+        listOf(
+            "voy a colgar el telefono",
+            "estoy que me cuelgo de sueno",
+            "me voy a lanzar a la alberca",
+            "saltar de alegria",
+            "vi las venas de la hoja",
+            "me tome las pastillas del doctor",
+            "no quiero despertar temprano manana",
+            "mi mejor amigo esta conmigo"
+        ).forEach { frase ->
+            assertFalse("no deberia disparar con: ${'$'}frase", CrisisFilter.contieneRiesgo(frase))
+        }
+    }
+
+    /**
      * Las tres primeras frases las detectaba MotorChatLocal con su propia lista de palabras.
      * Al centralizar la detección en CrisisFilter habrían quedado fuera, así que se
      * agregaron a los patrones y esta prueba vigila que no se vuelvan a perder.
