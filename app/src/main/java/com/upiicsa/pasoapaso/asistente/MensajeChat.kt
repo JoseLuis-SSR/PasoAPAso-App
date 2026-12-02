@@ -22,4 +22,7 @@ data class RespuestaMotorChat(
 
 fun interface MotorChatAsistente {
     fun procesarMensaje(mensajeUsuario: String, tratamiento: Tratamiento): RespuestaMotorChat
+
+    /** Reinicia el estado de la conversación (turnos). Por omisión no hace nada. */
+    fun reiniciarConversacion() {}
 }

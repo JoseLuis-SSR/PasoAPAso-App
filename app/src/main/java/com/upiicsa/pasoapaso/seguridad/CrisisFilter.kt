@@ -68,7 +68,49 @@ object CrisisFilter {
         Regex("\\bsobredosis\\b"),
         Regex("\\bahorcarme\\b"),
         Regex("\\baventarme\\b"),
-        Regex("\\btirarme del\\b")
+        Regex("\\btirarme del\\b"),
+        // Frases que el motor tematico detectaba por su cuenta y que el filtro
+        // no cubria. Se centralizan aqui para no perder cobertura (PR-06).
+        // Metodos y expresiones que faltaban. Detectado probando la app en un telefono:
+        // "Mi novia me dejo y quiero colgarme" no disparaba nada, porque el filtro tenia
+        // "ahorcarme" pero no "colgarme", que es como se dice en Mexico.
+        Regex("\\bcolgarme\\b"),
+        Regex("\\bme quiero colgar\\b"),
+        Regex("\\bme voy a colgar\\b"),
+        Regex("\\bguindarme\\b"),
+        Regex("\\bme ahorco\\b"),
+        Regex("\\blanzarme\\b"),
+        Regex("\\bme voy a lanzar del\\b"),
+        Regex("\\bme quiero lanzar del\\b"),
+        Regex("\\bsaltar del\\b"),
+        Regex("\\bme aviento del\\b"),
+        Regex("\\bme voy a aventar del\\b"),
+        Regex("\\bcortarme las venas\\b"),
+        Regex("\\bme corto las venas\\b"),
+        Regex("\\bcortarme la vena\\b"),
+        Regex("\\benvenenarme\\b"),
+        Regex("\\bme voy a envenenar\\b"),
+        Regex("\\bme quiero envenenar\\b"),
+        Regex("\\bintoxicarme\\b"),
+        Regex("\\btomarme todas las pastillas\\b"),
+        Regex("\\btodas las pastillas\\b"),
+        Regex("\\bun frasco de pastillas\\b"),
+        Regex("\\bpegarme un tiro\\b"),
+        Regex("\\bpegar un tiro\\b"),
+        Regex("\\bdispararme\\b"),
+        // Formas indirectas: nombran el deseo sin nombrar el metodo
+        Regex("\\bno despertar\\b"),
+        Regex("\\bno volver a despertar\\b"),
+        Regex("\\bmejor sin mi\\b"),
+        Regex("\\bestarian mejor sin mi\\b"),
+        Regex("\\bsobro en este mundo\\b"),
+        Regex("\\bponer fin a todo\\b"),
+        Regex("\\bdejar de existir\\b"),
+        Regex("\\bya no estar aqui\\b"),
+        Regex("\\bya no aguanto\\b"),
+        Regex("\\bacabar con todo\\b"),
+        Regex("\\bquiero desaparecer\\b"),
+        Regex("\\bganas de desaparecer\\b")
     )
 
     private val PATRONES_COMPACTOS = listOf(
@@ -87,6 +129,18 @@ object CrisisFilter {
         "cortarme",
         "matarme",
         "mevoyamatar",
-        "sobredosis"
+        "sobredosis",
+        "colgarme",
+        "guindarme",
+        "lanzarme",
+        "envenenarme",
+        "dispararme",
+        "dejardeexistir",
+        "cortarmelasvenas",
+        "mejorsinmi",
+        "pegarmeuntiro",
+        "yanoaguanto",
+        "acabarcontodo",
+        "quierodesaparecer"
     )
 }

@@ -23,6 +23,7 @@ class AsistenteViewModel(
         private set
 
     init {
+        motorChat.reiniciarConversacion()
         val saludo = when (preferenciasSeguras.tratamiento) {
             Tratamiento.MASCULINO -> "Hola, estoy aquí para acompañarte. ¿Cómo te sientes hoy?"
             Tratamiento.FEMENINO -> "Hola, estoy aquí para acompañarte. ¿Cómo te sientes hoy?"
