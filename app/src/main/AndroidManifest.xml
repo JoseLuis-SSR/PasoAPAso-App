@@ -2,11 +2,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Permisos estrictamente necesarios (HU-02, HU-04, HU-05, HU-06) -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+        Permisos estrictamente necesarios (HU-02, HU-06).
+
+        Solo quedan dos, y los dos se usan:
+          USE_BIOMETRIC      -> desbloqueo con huella
+          POST_NOTIFICATIONS -> recordatorio discreto del diario
+
+        Se quitaron INTERNET y ACCESS_COARSE_LOCATION: no habia una sola llamada de red
+        ni una sola lectura de ubicacion en el codigo. Estaban porque las arrastraban
+        Firebase y los SDK de Maps, que tampoco se usaban. Una app que promete que nada
+        sale del telefono no puede pedir permiso de internet en la ficha de la tienda.
+    -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
         android:allowBackup="false"

@@ -1,6 +1,8 @@
 package com.upiicsa.pasoapaso.seguridad
 
+import android.app.KeyguardManager
 import android.content.Context
+import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -17,6 +19,19 @@ object BiometricAuthHelper {
     fun puedeUsarHuella(context: Context): Boolean {
         val biometricManager = BiometricManager.from(context)
         return biometricManager.canAuthenticate(AUTENTICADORES_FUERTES) == BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    /**
+     * Para «Olvidé mi código» (PS-04) hace falta algo con qué probar que el teléfono es suyo:
+     * una huella registrada, o el PIN, patrón o contraseña del propio teléfono.
+     *
+     * Si no hay ninguno de los dos, conviene decirlo antes de abrir el diálogo, porque el
+     * sistema lo cerraría con ERROR_NO_DEVICE_CREDENTIAL y el usuario no sabría qué hacer.
+     */
+    fun puedeRestablecerCodigo(context: Context): Boolean {
+        val keyguardManager = ContextCompat.getSystemService(context, KeyguardManager::class.java)
+        val telefonoConBloqueo = keyguardManager?.isDeviceSecure == true
+        return telefonoConBloqueo || puedeUsarHuella(context)
     }
 
     /**
@@ -80,9 +95,6 @@ object BiometricAuthHelper {
         onError: (String) -> Unit
     ) {
         val executor = ContextCompat.getMainExecutor(activity)
-        val autenticadoresRestablecimiento =
-            BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
@@ -100,13 +112,26 @@ object BiometricAuthHelper {
             }
         }
 
-        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+        val builder = BiometricPrompt.PromptInfo.Builder()
             .setTitle("Verificar identidad")
             .setSubtitle("Usa la huella o el bloqueo de tu teléfono para crear un código nuevo")
-            .setAllowedAuthenticators(autenticadoresRestablecimiento)
-            .build()
 
-        BiometricPrompt(activity, executor, callback).authenticate(promptInfo)
+        // La combinación BIOMETRIC_STRONG or DEVICE_CREDENTIAL NO está soportada en Android 9
+        // y 10 (API 28 y 29): ahí androidx.biometric lanza IllegalArgumentException al construir
+        // el PromptInfo y la aplicación se cierra en cuanto el usuario toca «Olvidé mi código».
+        // Para esas dos versiones el camino compatible es setDeviceCredentialAllowed, que está
+        // deprecado pero es justo la ruta que la biblioteca conserva para ellas.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            builder.setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            builder.setDeviceCredentialAllowed(true)
+        }
+
+        BiometricPrompt(activity, executor, callback).authenticate(builder.build())
     }
 
     private fun traducirErrorBiometrico(errorCode: Int, errString: CharSequence): String {

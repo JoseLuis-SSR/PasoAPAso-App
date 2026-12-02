@@ -18,6 +18,12 @@ import org.junit.Test
 import java.time.LocalDateTime
 import java.time.ZoneId
 
+/**
+ * Umbral acordado con el equipo: hacen falta UMBRAL_MINIMO_REGISTROS registros con
+ * malestar >= 4 en la MISMA franja horaria para sugerir un patrón.
+ *
+ * Las franjas son madrugada 0-5, mañana 6-11, tarde 12-18 y noche 19-23.
+ */
 class PatronesAnalyzerTest {
 
     private class FakeNotaDao(private val fechasAltas: List<Long>) : NotaDao {
@@ -29,20 +35,41 @@ class PatronesAnalyzerTest {
         override suspend fun contarAltasDesde(desde: Long, nivel: Int): Int = fechasAltas.size
     }
 
-    @Test
-    fun detectaPatronNocturnoCuandoHayDosRegistrosAltosEnLaNoche() = runBlocking {
-        val zona = ZoneId.systemDefault()
-        val dia1Noche = LocalDateTime.of(2026, 11, 24, 22, 15).atZone(zona).toInstant().toEpochMilli()
-        val dia2Noche = LocalDateTime.of(2026, 11, 25, 21, 40).atZone(zona).toInstant().toEpochMilli()
-        val ahora = LocalDateTime.of(2026, 11, 25, 23, 0).atZone(zona).toInstant().toEpochMilli()
+    private val zona: ZoneId = ZoneId.systemDefault()
 
-        val analyzer = PatronesAnalyzer(FakeNotaDao(listOf(dia1Noche, dia2Noche)))
-        val resultado = analyzer.analizarUltimosSieteDias(Tratamiento.FEMENINO, ahora)
+    private fun enMillis(dia: Int, hora: Int, minuto: Int = 0): Long =
+        LocalDateTime.of(2026, 11, dia, hora, minuto).atZone(zona).toInstant().toEpochMilli()
+
+    @Test
+    fun detectaPatronNocturnoConTresRegistrosAltosEnLaNoche() = runBlocking {
+        val noches = listOf(
+            enMillis(dia = 23, hora = 22, minuto = 15),
+            enMillis(dia = 24, hora = 21, minuto = 40),
+            enMillis(dia = 25, hora = 23, minuto = 5)
+        )
+        val ahora = enMillis(dia = 25, hora = 23, minuto = 30)
+
+        val resultado = PatronesAnalyzer(FakeNotaDao(noches))
+            .analizarUltimosSieteDias(Tratamiento.FEMENINO, ahora)
 
         assertNotNull(resultado)
         assertEquals(FranjaHoraria.NOCHE, resultado!!.franja)
-        assertEquals(2, resultado.totalRegistrosAltos)
+        assertEquals(3, resultado.totalRegistrosAltos)
         assertTrue(resultado.mensajePreventivo.contains("acompañada"))
+    }
+
+    @Test
+    fun noDisparaPatronConDosRegistrosEnLaMismaFranja() = runBlocking {
+        val dos = listOf(
+            enMillis(dia = 24, hora = 22),
+            enMillis(dia = 25, hora = 21)
+        )
+        val ahora = enMillis(dia = 25, hora = 23)
+
+        val resultado = PatronesAnalyzer(FakeNotaDao(dos))
+            .analizarUltimosSieteDias(Tratamiento.NEUTRO, ahora)
+
+        assertNull(resultado)
     }
 
     @Test
@@ -52,5 +79,40 @@ class PatronesAnalyzerTest {
 
         val resultado = analyzer.analizarUltimosSieteDias(Tratamiento.NEUTRO, ahora)
         assertNull(resultado)
+    }
+
+    @Test
+    fun noDisparaPatronCuandoLosTresCaenEnFranjasDistintas() = runBlocking {
+        val dispersos = listOf(
+            enMillis(dia = 23, hora = 3),
+            enMillis(dia = 24, hora = 9),
+            enMillis(dia = 25, hora = 15)
+        )
+        val ahora = enMillis(dia = 25, hora = 23)
+
+        val resultado = PatronesAnalyzer(FakeNotaDao(dispersos))
+            .analizarUltimosSieteDias(Tratamiento.NEUTRO, ahora)
+
+        assertNull(resultado)
+    }
+
+    @Test
+    fun elTratoElegidoCambiaLaConcordanciaDelMensaje() = runBlocking {
+        val noches = listOf(
+            enMillis(dia = 23, hora = 22),
+            enMillis(dia = 24, hora = 21),
+            enMillis(dia = 25, hora = 23)
+        )
+        val ahora = enMillis(dia = 25, hora = 23, minuto = 30)
+
+        val enMasculino = PatronesAnalyzer(FakeNotaDao(noches))
+            .analizarUltimosSieteDias(Tratamiento.MASCULINO, ahora)
+        val enNeutro = PatronesAnalyzer(FakeNotaDao(noches))
+            .analizarUltimosSieteDias(Tratamiento.NEUTRO, ahora)
+
+        assertNotNull(enMasculino)
+        assertTrue(enMasculino!!.mensajePreventivo.contains("acompañado"))
+        assertNotNull(enNeutro)
+        assertTrue(enNeutro!!.mensajePreventivo.contains("con compañía"))
     }
 }
