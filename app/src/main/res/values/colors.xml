@@ -7,4 +7,11 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!--
+      El mismo azul que AzulSerenoLight en ui/theme/Color.kt y que el fondo del icono.
+      Hace falta como recurso XML porque el worker de la notificacion no es Compose
+      y setColor pide un color del sistema, no un Color de Compose.
+    -->
+    <color name="azul_sereno">#FF2B5B84</color>
 </resources>
