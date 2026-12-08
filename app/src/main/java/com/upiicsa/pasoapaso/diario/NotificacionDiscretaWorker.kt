@@ -60,7 +60,7 @@ class NotificacionDiscretaWorker(
         val texto = "Tienes un recordatorio pendiente en tus notas."
 
         val notificacion = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_notificacion_discreta)
             .setContentTitle(titulo)
             .setContentText(texto)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
