@@ -8,11 +8,16 @@ import com.upiicsa.pasoapaso.ayuda.AyudaRepository
 import com.upiicsa.pasoapaso.diario.DiarioRepository
 import com.upiicsa.pasoapaso.diario.PatronesAnalyzer
 import com.upiicsa.pasoapaso.emergencia.ContactoRepository
+import com.upiicsa.pasoapaso.seguridad.DatabaseKeyProvider
 import com.upiicsa.pasoapaso.seguridad.PreferenciasSeguras
 
 class AppContainer(
     context: Context,
-    passphrase: ByteArray
+    passphrase: ByteArray,
+    // Se recibe el mismo proveedor que creó MainActivity, no uno nuevo: es el que
+    // guarda la contraseña de la base en memoria mientras dura la sesión. Ajustes lo
+    // necesita para poder envolverla con el Keystore al activar la huella.
+    val databaseKeyProvider: DatabaseKeyProvider
 ) {
     private val appContext = context.applicationContext
 
