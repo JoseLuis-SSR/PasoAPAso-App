@@ -33,14 +33,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.upiicsa.pasoapaso.core.AppContainer
-import com.upiicsa.pasoapaso.seguridad.Tratamiento
 
 @Composable
 fun AsistenteScreen(
@@ -53,17 +51,6 @@ fun AsistenteScreen(
             motorChat = appContainer.motorChatAsistente
         )
     )
-
-    val tratamiento = remember(appContainer) {
-        appContainer.preferenciasSeguras.tratamiento
-    }
-    val tituloBannerCrisis = remember(tratamiento) {
-        when (tratamiento) {
-            Tratamiento.MASCULINO -> "No tienes que cargar esto solo"
-            Tratamiento.FEMENINO -> "No tienes que cargar esto sola"
-            Tratamiento.NEUTRO -> "No tienes que cargar esto en soledad"
-        }
-    }
 
     val listState = rememberLazyListState()
     val sugerenciasRapidas = listOf(
@@ -109,7 +96,9 @@ fun AsistenteScreen(
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
-                        text = tituloBannerCrisis,
+                        text = CatalogoMensajes.tituloBannerCrisis(
+                            appContainer.preferenciasSeguras.tratamiento
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer

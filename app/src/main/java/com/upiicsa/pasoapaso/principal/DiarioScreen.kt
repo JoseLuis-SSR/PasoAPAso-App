@@ -2,7 +2,6 @@ package com.upiicsa.pasoapaso.principal
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,7 +35,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DiarioScreen(
     appContainer: AppContainer,
@@ -130,10 +128,15 @@ fun DiarioScreen(
                             text = "Detonante (opcional)",
                             style = MaterialTheme.typography.labelLarge
                         )
+                        // Con un Row de scroll horizontal los detonantes que no cabían
+                        // quedaban fuera de pantalla y nada avisaba que se podía deslizar.
+                        // El quinto es "Ganas de consumir", que en esta app es justo el que
+                        // menos puede esconderse. FlowRow baja a la siguiente línea en vez
+                        // de empujarlos fuera, así que se ven los cinco de un vistazo.
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             detonantes.forEach { detonante ->
                                 FilterChip(

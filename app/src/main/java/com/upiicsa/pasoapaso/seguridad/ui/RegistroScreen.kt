@@ -3,7 +3,6 @@ package com.upiicsa.pasoapaso.seguridad.ui
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -57,7 +56,6 @@ import kotlinx.coroutines.launch
  * corre en Dispatchers.Default y el botón queda deshabilitado mientras tanto, en lugar
  * de bloquear el hilo principal medio segundo con la pantalla congelada.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RegistroScreen(
     preferenciasSeguras: PreferenciasSeguras,

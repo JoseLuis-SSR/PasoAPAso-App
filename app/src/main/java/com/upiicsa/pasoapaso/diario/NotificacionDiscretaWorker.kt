@@ -60,7 +60,11 @@ class NotificacionDiscretaWorker(
         val texto = "Tienes un recordatorio pendiente en tus notas."
 
         val notificacion = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notificacion_discreta)
+            // ic_launcher es un mipmap a color y Android solo respeta el canal alfa del
+            // icono chico, asi que salia como un cuadro blanco. ic_notificacion es la
+            // silueta monocromatica que el sistema si puede pintar.
+            .setSmallIcon(R.drawable.ic_notificacion)
+            .setColor(ContextCompat.getColor(applicationContext, R.color.azul_sereno))
             .setContentTitle(titulo)
             .setContentText(texto)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

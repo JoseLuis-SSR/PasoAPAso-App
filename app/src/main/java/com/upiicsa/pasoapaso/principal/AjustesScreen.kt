@@ -1,5 +1,6 @@
 package com.upiicsa.pasoapaso.principal
 
+import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,9 +23,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import com.upiicsa.pasoapaso.core.AppContainer
+import com.upiicsa.pasoapaso.seguridad.BiometricAuthHelper
 import com.upiicsa.pasoapaso.seguridad.Tratamiento
 
 @Composable
@@ -38,6 +42,12 @@ fun AjustesScreen(
     var huellaActiva by remember { mutableStateOf(prefs.huellaActiva) }
     var ocultarDetalles by remember { mutableStateOf(prefs.ocultarDetallesInicio) }
     var modoAnonimo by remember { mutableStateOf(prefs.modoAnonimoActivo) }
+
+    val context = LocalContext.current
+    val activity = context as? FragmentActivity
+    val databaseKeyProvider = appContainer.databaseKeyProvider
+    val sensorDisponible = remember { BiometricAuthHelper.puedeUsarHuella(context) }
+    var mensajeHuella by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -98,26 +108,91 @@ fun AjustesScreen(
                     fontWeight = FontWeight.SemiBold
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Desbloqueo con huella", fontWeight = FontWeight.Medium)
-                        Text(
-                            "Permite entrar usando biometría además de tu PIN.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                // El interruptor no puede limitarse a mover la bandera: la bandera y la copia
+                // de la contraseña envuelta por el Keystore tienen que viajar juntas.
+                //
+                // Antes solo se guardaba la bandera. Al encenderlo, la pantalla de bloqueo
+                // ofrecía la huella y al tocarla no pasaba nada, porque lanzarHuella() hace
+                // obtenerCipherDescifradoHuella() ?: return y no había copia que descifrar.
+                // Al apagarlo, la copia envuelta se quedaba guardada aunque el usuario
+                // creyera haber revocado el acceso.
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Desbloqueo con huella", fontWeight = FontWeight.Medium)
+                            Text(
+                                if (sensorDisponible) {
+                                    "Permite entrar usando biometría además de tu código."
+                                } else {
+                                    "Este teléfono no tiene sensor biométrico o no tiene ninguna huella registrada."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = huellaActiva,
+                            // Si el sensor dejó de estar disponible pero la huella quedó
+                            // activa, hay que poder apagarla. Lo que no se puede es encenderla.
+                            enabled = sensorDisponible || huellaActiva,
+                            onCheckedChange = { activar ->
+                                val passphrase = databaseKeyProvider.obtenerPassphraseActiva()
+                                when {
+                                    !activar -> {
+                                        // invalidarCopiaHuella borra la copia envuelta y baja
+                                        // la bandera: las dos cosas, en un solo lugar.
+                                        databaseKeyProvider.invalidarCopiaHuella()
+                                        huellaActiva = false
+                                        mensajeHuella = null
+                                    }
+
+                                    activity != null && passphrase != null -> {
+                                        val cipher = databaseKeyProvider.prepararKeystoreParaHuella()
+                                        BiometricAuthHelper.autenticarConHuella(
+                                            activity = activity,
+                                            modoAnonimo = modoAnonimo,
+                                            cryptoObject = BiometricPrompt.CryptoObject(cipher),
+                                            onExito = { resultado ->
+                                                val cipherAutenticado =
+                                                    resultado.cryptoObject?.cipher ?: cipher
+                                                // Envuelve la contraseña con la llave del
+                                                // Keystore y deja la bandera en true
+                                                databaseKeyProvider.completarEnvolturaHuella(
+                                                    cipherAutenticado,
+                                                    passphrase
+                                                )
+                                                huellaActiva = true
+                                                mensajeHuella = null
+                                            },
+                                            onUsarCodigo = { huellaActiva = false },
+                                            onError = { error ->
+                                                huellaActiva = false
+                                                mensajeHuella = error
+                                            }
+                                        )
+                                    }
+
+                                    else -> {
+                                        huellaActiva = false
+                                        mensajeHuella = "No se pudo activar la huella ahora mismo. " +
+                                                "Bloquea la app, entra con tu código e inténtalo de nuevo."
+                                    }
+                                }
+                            }
                         )
                     }
-                    Switch(
-                        checked = huellaActiva,
-                        onCheckedChange = {
-                            huellaActiva = it
-                            prefs.huellaActiva = it
-                        }
-                    )
+
+                    mensajeHuella?.let { aviso ->
+                        Text(
+                            text = aviso,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
 
                 Row(

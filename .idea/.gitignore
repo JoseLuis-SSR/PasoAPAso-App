@@ -1,3 +1,12 @@
 # Default ignored files
 /shelf/
 /workspace.xml
+
+# Estado del IDE propio de cada computadora, no del proyecto: que opcion del
+# desplegable esta seleccionada, el ancho de las columnas, la ruta del emulador.
+# Android Studio los reescribe al abrir el proyecto, asi que versionados hacen
+# que git marque cambios que nadie hizo y estorban al cambiar de rama.
+/androidTestResultsUserPreferences.xml
+/deploymentTargetSelector.xml
+/deviceHardwareInput.xml
+/deviceManager.xml
