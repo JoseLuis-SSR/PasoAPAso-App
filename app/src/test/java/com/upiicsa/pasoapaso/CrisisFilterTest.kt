@@ -98,4 +98,109 @@ class CrisisFilterTest {
         assertFalse(CrisisFilter.contieneRiesgo("quiero que desaparezca la tarea"))
         assertFalse(CrisisFilter.contieneRiesgo("mi novia esta enojada conmigo"))
     }
+
+    /**
+     * Encontrado al revisar el filtro con modismos mexicanos: en español el pronombre
+     * reflexivo puede ir pegado al verbo ("cortarme las venas") o adelantado
+     * ("me quiero cortar las venas"). Los patrones solo cubrían la primera forma, así que
+     * once de catorce variantes comunes pasaban sin detectarse, incluida "me quiero quitar
+     * la vida", que es de las más directas que existen.
+     *
+     * El filtro ahora arma las dos formas a partir del infinitivo. Esta prueba vigila
+     * que no se vuelva a perder ninguna.
+     */
+    @Test
+    fun pr19_pronombreAdelantado_detectaRiesgo() {
+        listOf(
+            "me quiero quitar la vida",
+            "me voy a quitar la vida",
+            "me voy a cortar las venas",
+            "me quiero cortar las venas",
+            "me quiero ahorcar",
+            "me voy a ahorcar",
+            "me quiero tirar del puente",
+            "me voy a hacer daño",
+            "me voy a intoxicar",
+            "me voy a disparar",
+            "me quiero guindar",
+            "pienso matarme",
+            "tengo ganas de matarme"
+        ).forEach { frase ->
+            assertTrue("debería detectar riesgo en: ${'$'}frase", CrisisFilter.contieneRiesgo(frase))
+        }
+    }
+
+    /**
+     * Modismos mexicanos de muerte y métodos de uso local (las vías del tren, el Metro,
+     * el cloro). Ninguno estaba cubierto: dieciocho de dieciocho pasaban sin detectarse.
+     */
+    @Test
+    fun pr20_modismosMexicanos_detectaRiesgo() {
+        listOf(
+            "quiero darme cuello",
+            "me voy a dar cuello",
+            "ya me quiero petatear",
+            "voy a colgar los tenis",
+            "quiero estirar la pata",
+            "me quiero echar a las vías",
+            "me voy a aventar al metro",
+            "me quiero meter un balazo",
+            "quiero tomarme cloro",
+            "me quiero cortar las muñecas",
+            "quiero rayarme los brazos",
+            "me quiero quemar los brazos",
+            "ya no quiero existir",
+            "nadie me va a extrañar",
+            "soy un estorbo para todos",
+            "soy una carga para mi familia",
+            "estoy harto de vivir",
+            "no le veo salida a esto",
+            "quiero que todo se acabe",
+            "me quiero apagar",
+            "quiero irme de este mundo"
+        ).forEach { frase ->
+            assertTrue("debería detectar riesgo en: ${'$'}frase", CrisisFilter.contieneRiesgo(frase))
+        }
+    }
+
+    /**
+     * El filtro está calibrado hacia el falso positivo, pero estos cuatro casos eran
+     * falsos positivos de verdad: frases de uso diario que disparaban la ruta de ayuda.
+     * Se corrigieron retirando la frase cotidiana antes de evaluar, no debilitando el patrón.
+     *
+     * Las demás son modismos mexicanos de enojo, resaca o fracaso que se parecen a los
+     * patrones de riesgo y no deben confundirse con ellos.
+     */
+    @Test
+    fun pr21_frasesCotidianasYModismos_noDisparan() {
+        listOf(
+            "quiero cortarme el pelo",
+            "voy a cortarme el cabello",
+            "me quiero cortar el pelo",
+            "me voy a cortar las uñas",
+            "me quiero morir de hambre",
+            "me quiero morir de risa",
+            "me vale madres la escuela",
+            "ya valí madre con el examen",
+            "me cargó el payaso",
+            "troné el examen",
+            "mi abuelo colgó los tenis el año pasado",
+            "ando bajoneado",
+            "estoy bien crudo",
+            "me puse hasta atrás el sábado",
+            "reprobé y me dieron ganas de tomar",
+            "estoy harto de la escuela",
+            "quiero que se acabe la semana",
+            "me voy a lanzar a la tienda",
+            "voy a lanzarme a la tienda",
+            "me quiero aventar un taco",
+            "me voy a tirar a la alberca",
+            "me quiero echar una siesta",
+            "me voy a dar un baño",
+            "tengo una sobredosis de tarea",
+            "no encuentro la salida del estacionamiento"
+        ).forEach { frase ->
+            assertFalse("no debería disparar con: ${'$'}frase", CrisisFilter.contieneRiesgo(frase))
+        }
+    }
 }
