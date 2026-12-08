@@ -95,7 +95,7 @@ class MainActivity : FragmentActivity() {
                             databaseKeyProvider = databaseKeyProvider,
                             pinManager = pinManager,
                             onRegistroFinalizado = { passphrase ->
-                                sesion.abrir(AppContainer(this@MainActivity, passphrase))
+                                sesion.abrir(AppContainer(this@MainActivity, passphrase, databaseKeyProvider))
                                 registroCompletado = true
                             }
                         )
@@ -107,7 +107,7 @@ class MainActivity : FragmentActivity() {
                             databaseKeyProvider = databaseKeyProvider,
                             pinManager = pinManager,
                             onDesbloqueado = { passphrase ->
-                                sesion.abrir(AppContainer(this@MainActivity, passphrase))
+                                sesion.abrir(AppContainer(this@MainActivity, passphrase, databaseKeyProvider))
                             }
                         )
                     }
