@@ -59,7 +59,7 @@ class CrisisFilterTest {
             "todos estarian mejor sin mi",
             "quiero dejar de existir"
         ).forEach { frase ->
-            assertTrue("deberia detectar riesgo en: ${'$'}frase", CrisisFilter.contieneRiesgo(frase))
+            assertTrue("deberia detectar riesgo en: $frase", CrisisFilter.contieneRiesgo(frase))
         }
     }
 
@@ -79,7 +79,7 @@ class CrisisFilterTest {
             "no quiero despertar temprano manana",
             "mi mejor amigo esta conmigo"
         ).forEach { frase ->
-            assertFalse("no deberia disparar con: ${'$'}frase", CrisisFilter.contieneRiesgo(frase))
+            assertFalse("no deberia disparar con: $frase", CrisisFilter.contieneRiesgo(frase))
         }
     }
 
@@ -126,7 +126,7 @@ class CrisisFilterTest {
             "pienso matarme",
             "tengo ganas de matarme"
         ).forEach { frase ->
-            assertTrue("debería detectar riesgo en: ${'$'}frase", CrisisFilter.contieneRiesgo(frase))
+            assertTrue("debería detectar riesgo en: $frase", CrisisFilter.contieneRiesgo(frase))
         }
     }
 
@@ -159,7 +159,7 @@ class CrisisFilterTest {
             "me quiero apagar",
             "quiero irme de este mundo"
         ).forEach { frase ->
-            assertTrue("debería detectar riesgo en: ${'$'}frase", CrisisFilter.contieneRiesgo(frase))
+            assertTrue("debería detectar riesgo en: $frase", CrisisFilter.contieneRiesgo(frase))
         }
     }
 
@@ -200,7 +200,7 @@ class CrisisFilterTest {
             "tengo una sobredosis de tarea",
             "no encuentro la salida del estacionamiento"
         ).forEach { frase ->
-            assertFalse("no debería disparar con: ${'$'}frase", CrisisFilter.contieneRiesgo(frase))
+            assertFalse("no debería disparar con: $frase", CrisisFilter.contieneRiesgo(frase))
         }
     }
 }
