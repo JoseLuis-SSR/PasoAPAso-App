@@ -62,6 +62,17 @@ object CatalogoMensajes {
                 "empezar, basta con una frase: cómo te sientes o qué pasó hoy."
     )
 
+    /**
+     * Título de la tarjeta de crisis del asistente.
+     *
+     * Vive aquí, junto al mensaje de crisis, porque antes estaba escrito fijo en la
+     * pantalla: la tarjeta decía "en soledad" mientras el mensaje de abajo decía "solo"
+     * o "sola". Era el único lugar donde la app se olvidaba de cómo pidieron que le
+     * hablaran, y justo en el momento en que más importa.
+     */
+    fun tituloBannerCrisis(tratamiento: Tratamiento): String =
+        "No tienes que cargar esto ${enSoledad(tratamiento)}"
+
     /** Concordancia de género elegida en el registro. Solo cambia la forma, nunca el contenido. */
     private fun enSoledad(tratamiento: Tratamiento): String = when (tratamiento) {
         Tratamiento.MASCULINO -> "solo"

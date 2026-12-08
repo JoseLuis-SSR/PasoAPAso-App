@@ -96,7 +96,9 @@ fun AsistenteScreen(
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
-                        text = "No tienes que cargar esto en soledad",
+                        text = CatalogoMensajes.tituloBannerCrisis(
+                            appContainer.preferenciasSeguras.tratamiento
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
